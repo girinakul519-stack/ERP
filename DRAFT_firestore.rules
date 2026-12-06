@@ -1,0 +1,381 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 3. Primitives & Hardened Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email == 'girinakul519@gmail.com' && request.auth.token.email_verified == true) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidAdmin(data) {
+      return data.keys().hasAll(['uid', 'email', 'name', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'name', 'createdAt']) &&
+        data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidLocationMap(loc) {
+      return loc is map &&
+        loc.keys().hasAll(['lat', 'lng', 'accuracy', 'updatedAtMs']) &&
+        loc.keys().hasOnly(['lat', 'lng', 'accuracy', 'updatedAtMs', 'address']) &&
+        loc.lat is number && loc.lat >= -90 && loc.lat <= 90 &&
+        loc.lng is number && loc.lng >= -180 && loc.lng <= 180 &&
+        loc.accuracy is number && loc.accuracy >= 0 && loc.accuracy <= 10000 &&
+        loc.updatedAtMs is number &&
+        (!('address' in loc) || (loc.address is string && loc.address.size() <= 300));
+    }
+
+    function isValidEmployee(data) {
+      return data.keys().hasAll([
+          'uid', 'employeeId', 'name', 'mobile', 'assignedArea',
+          'routeColor', 'accountStatus', 'dutyStatus', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'employeeId', 'name', 'mobile', 'assignedArea',
+          'routeColor', 'accountStatus', 'dutyStatus', 'profilePhotoUrl',
+          'profilePhotoPath', 'activatedAtMs', 'lastDutyStartAtMs',
+          'lastDutyEndAtMs', 'lastLocation', 'fcmToken', 'preferredLang',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.employeeId is string && data.employeeId.size() >= 3 && data.employeeId.size() <= 32 &&
+        data.employeeId.matches('^[A-Z0-9_\\-]+$') &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+        data.mobile is string && data.mobile.size() >= 7 && data.mobile.size() <= 20 &&
+        data.assignedArea is string && data.assignedArea.size() >= 1 && data.assignedArea.size() <= 120 &&
+        data.routeColor is string && data.routeColor.matches('^#[0-9A-Fa-f]{6}$') &&
+        data.accountStatus in ['Pending Activation', 'Active', 'Suspended'] &&
+        data.dutyStatus in ['Off Duty', 'On Duty'] &&
+        (!('profilePhotoUrl' in data) || (data.profilePhotoUrl is string && data.profilePhotoUrl.size() <= 1024)) &&
+        (!('profilePhotoPath' in data) || (data.profilePhotoPath is string && data.profilePhotoPath.size() <= 256)) &&
+        (!('activatedAtMs' in data) || data.activatedAtMs is number) &&
+        (!('lastDutyStartAtMs' in data) || data.lastDutyStartAtMs is number) &&
+        (!('lastDutyEndAtMs' in data) || data.lastDutyEndAtMs is number) &&
+        (!('lastLocation' in data) || isValidLocationMap(data.lastLocation)) &&
+        (!('fcmToken' in data) || (data.fcmToken is string && data.fcmToken.size() <= 512)) &&
+        (!('preferredLang' in data) || data.preferredLang in ['en', 'bn']) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAttendance(data) {
+      return data.keys().hasAll([
+          'uid', 'employeeId', 'employeeName', 'dateKey', 'status',
+          'startTimeMs', 'startLat', 'startLng', 'startAccuracy',
+          'startAddress', 'startSelfieUrl', 'startSelfiePath',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'employeeId', 'employeeName', 'dateKey', 'status',
+          'startTimeMs', 'startLat', 'startLng', 'startAccuracy',
+          'startAddress', 'startSelfieUrl', 'startSelfiePath',
+          'endTimeMs', 'endLat', 'endLng', 'endAccuracy',
+          'endAddress', 'endSelfieUrl', 'endSelfiePath',
+          'workingMinutes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.employeeId is string && data.employeeId.size() >= 3 && data.employeeId.size() <= 32 &&
+        data.employeeId.matches('^[A-Z0-9_\\-]+$') &&
+        data.employeeName is string && data.employeeName.size() >= 1 && data.employeeName.size() <= 100 &&
+        data.dateKey is string && data.dateKey.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        data.status in ['On Duty', 'Completed'] &&
+        data.startTimeMs is number &&
+        data.startLat is number && data.startLat >= -90 && data.startLat <= 90 &&
+        data.startLng is number && data.startLng >= -180 && data.startLng <= 180 &&
+        data.startAccuracy is number && data.startAccuracy >= 0 && data.startAccuracy <= 10000 &&
+        data.startAddress is string && data.startAddress.size() <= 300 &&
+        data.startSelfieUrl is string && data.startSelfieUrl.size() >= 10 && data.startSelfieUrl.size() <= 1024 &&
+        data.startSelfiePath is string && data.startSelfiePath.size() >= 5 && data.startSelfiePath.size() <= 256 &&
+        (!('endTimeMs' in data) || data.endTimeMs is number) &&
+        (!('endLat' in data) || (data.endLat is number && data.endLat >= -90 && data.endLat <= 90)) &&
+        (!('endLng' in data) || (data.endLng is number && data.endLng >= -180 && data.endLng <= 180)) &&
+        (!('endAccuracy' in data) || (data.endAccuracy is number && data.endAccuracy >= 0 && data.endAccuracy <= 10000)) &&
+        (!('endAddress' in data) || (data.endAddress is string && data.endAddress.size() <= 300)) &&
+        (!('endSelfieUrl' in data) || (data.endSelfieUrl is string && data.endSelfieUrl.size() >= 10 && data.endSelfieUrl.size() <= 1024)) &&
+        (!('endSelfiePath' in data) || (data.endSelfiePath is string && data.endSelfiePath.size() >= 5 && data.endSelfiePath.size() <= 256)) &&
+        (!('workingMinutes' in data) || (data.workingMinutes is number && data.workingMinutes >= 0 && data.workingMinutes <= 1440)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRoutePoint(data) {
+      return data.keys().hasAll([
+          'uid', 'employeeId', 'attendanceId', 'dateKey', 'routeColor',
+          'lat', 'lng', 'accuracy', 'recordedAtMs', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'employeeId', 'attendanceId', 'dateKey', 'routeColor',
+          'lat', 'lng', 'accuracy', 'recordedAtMs', 'address', 'createdAt'
+        ]) &&
+        data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.employeeId is string && data.employeeId.size() >= 3 && data.employeeId.size() <= 32 &&
+        data.employeeId.matches('^[A-Z0-9_\\-]+$') &&
+        data.attendanceId is string && data.attendanceId.size() >= 1 && data.attendanceId.size() <= 128 &&
+        data.dateKey is string && data.dateKey.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        data.routeColor is string && data.routeColor.matches('^#[0-9A-Fa-f]{6}$') &&
+        data.lat is number && data.lat >= -90 && data.lat <= 90 &&
+        data.lng is number && data.lng >= -180 && data.lng <= 180 &&
+        data.accuracy is number && data.accuracy >= 0 && data.accuracy <= 10000 &&
+        data.recordedAtMs is number &&
+        (!('address' in data) || (data.address is string && data.address.size() <= 300)) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidWorkReport(data) {
+      return data.keys().hasAll([
+          'uid', 'employeeId', 'employeeName', 'dateKey', 'simPortCount',
+          'customerVisits', 'workCompleted', 'pendingWork', 'additionalNotes',
+          'syncStatus', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'employeeId', 'employeeName', 'dateKey', 'simPortCount',
+          'customerVisits', 'workCompleted', 'pendingWork', 'additionalNotes',
+          'syncStatus', 'createdAt', 'updatedAt'
+        ]) &&
+        data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.employeeId is string && data.employeeId.size() >= 3 && data.employeeId.size() <= 32 &&
+        data.employeeId.matches('^[A-Z0-9_\\-]+$') &&
+        data.employeeName is string && data.employeeName.size() >= 1 && data.employeeName.size() <= 100 &&
+        data.dateKey is string && data.dateKey.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        data.simPortCount is number && data.simPortCount >= 0 && data.simPortCount <= 10000 &&
+        data.customerVisits is number && data.customerVisits >= 0 && data.customerVisits <= 10000 &&
+        data.workCompleted is string && data.workCompleted.size() >= 1 && data.workCompleted.size() <= 2000 &&
+        data.pendingWork is string && data.pendingWork.size() <= 1500 &&
+        data.additionalNotes is string && data.additionalNotes.size() <= 1500 &&
+        data.syncStatus in ['Synced', 'Reviewed'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll([
+          'targetRole', 'targetUid', 'employeeId', 'type', 'title',
+          'message', 'read', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'targetRole', 'targetUid', 'employeeId', 'type', 'title',
+          'titleBn', 'message', 'messageBn', 'lat', 'lng', 'address',
+          'durationMinutes', 'read', 'createdAt'
+        ]) &&
+        data.targetRole in ['employee', 'admin'] &&
+        data.targetUid is string && data.targetUid.size() >= 1 && data.targetUid.size() <= 128 &&
+        data.employeeId is string && data.employeeId.size() >= 1 && data.employeeId.size() <= 32 &&
+        data.type in ['LONG_STAY_ALARM', 'ADMIN_ANNOUNCEMENT', 'DUTY_REMINDER', 'ACCOUNT_ACTIVATION', 'WORK_REPORT_STATUS'] &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+        (!('titleBn' in data) || (data.titleBn is string && data.titleBn.size() <= 200)) &&
+        data.message is string && data.message.size() >= 1 && data.message.size() <= 600 &&
+        (!('messageBn' in data) || (data.messageBn is string && data.messageBn.size() <= 800)) &&
+        (!('lat' in data) || (data.lat is number && data.lat >= -90 && data.lat <= 90)) &&
+        (!('lng' in data) || (data.lng is number && data.lng >= -180 && data.lng <= 180)) &&
+        (!('address' in data) || (data.address is string && data.address.size() <= 300)) &&
+        (!('durationMinutes' in data) || (data.durationMinutes is number && data.durationMinutes >= 0 && data.durationMinutes <= 1440)) &&
+        data.read is bool &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidPasswordReset(data) {
+      return data.keys().hasAll(['employeeId', 'mobileLast4', 'reason', 'status', 'createdAt']) &&
+        data.keys().hasOnly(['employeeId', 'mobileLast4', 'reason', 'status', 'createdAt']) &&
+        data.employeeId is string && data.employeeId.size() >= 3 && data.employeeId.size() <= 32 &&
+        data.employeeId.matches('^[A-Z0-9_\\-]+$') &&
+        data.mobileLast4 is string && data.mobileLast4.matches('^\\d{4}$') &&
+        data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 250 &&
+        data.status == 'Pending' &&
+        data.createdAt is timestamp;
+    }
+
+    // Admins
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(adminId) && isAdmin() && isValidAdmin(incoming()) && incoming().createdAt == request.time;
+      allow update: if isValidId(adminId) && isAdmin() && isValidAdmin(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(adminId) && isAdmin();
+    }
+
+    // Employees (Admin creates; Employee can read own doc and perform strictly scoped actions)
+    match /employees/{employeeUid} {
+      allow get: if isValidId(employeeUid) && (isOwner(employeeUid) || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+
+      allow create: if isValidId(employeeUid) && isAdmin() && isValidEmployee(incoming()) &&
+        incoming().uid == employeeUid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(employeeUid) && isSignedIn() && isValidEmployee(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().employeeId == existing().employeeId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            isOwner(employeeUid) &&
+            incoming().name == existing().name &&
+            incoming().mobile == existing().mobile &&
+            incoming().assignedArea == existing().assignedArea &&
+            incoming().routeColor == existing().routeColor && (
+              // Action 1: Automatic Self-Activation via Front-Camera Selfie
+              (
+                existing().accountStatus == 'Pending Activation' &&
+                incoming().accountStatus == 'Active' &&
+                'profilePhotoUrl' in incoming() && incoming().profilePhotoUrl.size() >= 10 &&
+                'profilePhotoPath' in incoming() && incoming().profilePhotoPath.size() >= 5 &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['accountStatus', 'profilePhotoUrl', 'profilePhotoPath', 'activatedAtMs', 'updatedAt'])
+              ) ||
+              // Action 2: Duty Status & Live Location Updates (Only while Active)
+              (
+                existing().accountStatus == 'Active' &&
+                incoming().accountStatus == existing().accountStatus &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['dutyStatus', 'lastDutyStartAtMs', 'lastDutyEndAtMs', 'lastLocation', 'updatedAt'])
+              ) ||
+              // Action 3: Language & FCM Device Token Sync
+              (
+                incoming().accountStatus == existing().accountStatus &&
+                incoming().diff(existing()).affectedKeys().hasOnly(['fcmToken', 'preferredLang', 'updatedAt'])
+              )
+            )
+          )
+        );
+
+      allow delete: if isValidId(employeeUid) && isAdmin();
+    }
+
+    // Attendance
+    match /attendance/{attendanceId} {
+      allow get: if isValidId(attendanceId) && (isAdmin() || (isSignedIn() && existing().uid == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+
+      allow create: if isValidId(attendanceId) && isSignedIn() && isValidAttendance(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().status == 'On Duty' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/employees/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/employees/$(request.auth.uid)).data.accountStatus == 'Active';
+
+      allow update: if isValidId(attendanceId) && isSignedIn() && isValidAttendance(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().employeeId == existing().employeeId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            existing().uid == request.auth.uid &&
+            existing().status == 'On Duty' &&
+            incoming().status == 'Completed' &&
+            'endSelfieUrl' in incoming() && incoming().endSelfieUrl.size() >= 10 &&
+            'endSelfiePath' in incoming() && incoming().endSelfiePath.size() >= 5 &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'endTimeMs', 'endLat', 'endLng', 'endAccuracy',
+              'endAddress', 'endSelfieUrl', 'endSelfiePath', 'workingMinutes', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(attendanceId) && isAdmin();
+    }
+
+    // Route Points (Only allowed during Active Duty)
+    match /routePoints/{pointId} {
+      allow get: if isValidId(pointId) && (isAdmin() || (isSignedIn() && existing().uid == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+
+      allow create: if isValidId(pointId) && isSignedIn() && isValidRoutePoint(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        exists(/databases/$(database)/documents/employees/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/employees/$(request.auth.uid)).data.accountStatus == 'Active' &&
+        get(/databases/$(database)/documents/employees/$(request.auth.uid)).data.dutyStatus == 'On Duty';
+
+      allow update: if isValidId(pointId) && isAdmin() && isValidRoutePoint(incoming());
+      allow delete: if isValidId(pointId) && isAdmin();
+    }
+
+    // Daily Work Reports
+    match /workReports/{reportId} {
+      allow get: if isValidId(reportId) && (isAdmin() || (isSignedIn() && existing().uid == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+
+      allow create: if isValidId(reportId) && isSignedIn() && isValidWorkReport(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().syncStatus == 'Synced' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/employees/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/employees/$(request.auth.uid)).data.accountStatus == 'Active';
+
+      allow update: if isValidId(reportId) && isAdmin() && isValidWorkReport(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+
+      allow delete: if isValidId(reportId) && isAdmin();
+    }
+
+    // Notifications
+    match /notifications/{notificationId} {
+      allow get: if isValidId(notificationId) && (
+        isAdmin() ||
+        (isSignedIn() && existing().targetRole == 'employee' && existing().targetUid == request.auth.uid)
+      );
+      allow list: if isAdmin() || (
+        isSignedIn() && resource.data.targetRole == 'employee' && resource.data.targetUid == request.auth.uid
+      );
+
+      allow create: if isValidId(notificationId) && isSignedIn() && isValidNotification(incoming()) &&
+        incoming().createdAt == request.time && (
+          isAdmin() ||
+          (incoming().targetRole == 'employee' && incoming().targetUid == request.auth.uid && incoming().type in ['LONG_STAY_ALARM', 'ACCOUNT_ACTIVATION', 'WORK_REPORT_STATUS', 'DUTY_REMINDER']) ||
+          (incoming().targetRole == 'admin' && incoming().targetUid == 'ADMIN' && incoming().type in ['LONG_STAY_ALARM', 'ACCOUNT_ACTIVATION', 'WORK_REPORT_STATUS'])
+        );
+
+      allow update: if isValidId(notificationId) && isSignedIn() && isValidNotification(incoming()) &&
+        incoming().createdAt == existing().createdAt && (
+          isAdmin() || (
+            existing().targetRole == 'employee' &&
+            existing().targetUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['read'])
+          )
+        );
+
+      allow delete: if isValidId(notificationId) && isAdmin();
+    }
+
+    // Password Reset Requests (Write-only submission from login recovery screen; Admin reads)
+    match /passwordResetRequests/{requestId} {
+      allow get: if isValidId(requestId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(requestId) && isValidPasswordReset(incoming()) && incoming().createdAt == request.time;
+      allow update: if isValidId(requestId) && isAdmin() && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(requestId) && isAdmin();
+    }
+  }
+}

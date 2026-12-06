@@ -1,0 +1,176 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Authorized Airtel Distributor Office administrator allowed to provision employee accounts and view all employee routes.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 254 },
+        "name": { "type": "string", "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "name", "createdAt"]
+    },
+    "EmployeeProfile": {
+      "title": "EmployeeProfile",
+      "description": "Field employee profile shared between RP BOY ADMIN and RP BOY EMPLOYEE apps.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "employeeId": { "type": "string", "minLength": 3, "maxLength": 32, "pattern": "^[A-Z0-9_-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "mobile": { "type": "string", "minLength": 7, "maxLength": 20 },
+        "assignedArea": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "routeColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "accountStatus": { "type": "string", "enum": ["Pending Activation", "Active", "Suspended"] },
+        "dutyStatus": { "type": "string", "enum": ["Off Duty", "On Duty"] },
+        "profilePhotoUrl": { "type": "string", "maxLength": 1024 },
+        "profilePhotoPath": { "type": "string", "maxLength": 256 },
+        "activatedAtMs": { "type": "number" },
+        "lastDutyStartAtMs": { "type": "number" },
+        "lastDutyEndAtMs": { "type": "number" },
+        "lastLocation": { "type": "object" },
+        "fcmToken": { "type": "string", "maxLength": 512 },
+        "preferredLang": { "type": "string", "enum": ["en", "bn"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "employeeId", "name", "mobile", "assignedArea", "routeColor", "accountStatus", "dutyStatus", "createdAt", "updatedAt"]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Daily duty attendance record with mandatory Start and End front-camera selfies and GPS coordinates.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "employeeId": { "type": "string", "minLength": 3, "maxLength": 32, "pattern": "^[A-Z0-9_-]+$" },
+        "employeeName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "dateKey": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "status": { "type": "string", "enum": ["On Duty", "Completed"] },
+        "startTimeMs": { "type": "number" },
+        "startLat": { "type": "number" },
+        "startLng": { "type": "number" },
+        "startAccuracy": { "type": "number" },
+        "startAddress": { "type": "string", "maxLength": 300 },
+        "startSelfieUrl": { "type": "string", "maxLength": 1024 },
+        "startSelfiePath": { "type": "string", "maxLength": 256 },
+        "endTimeMs": { "type": "number" },
+        "endLat": { "type": "number" },
+        "endLng": { "type": "number" },
+        "endAccuracy": { "type": "number" },
+        "endAddress": { "type": "string", "maxLength": 300 },
+        "endSelfieUrl": { "type": "string", "maxLength": 1024 },
+        "endSelfiePath": { "type": "string", "maxLength": 256 },
+        "workingMinutes": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "employeeId", "employeeName", "dateKey", "status", "startTimeMs", "startLat", "startLng", "startAccuracy", "startAddress", "startSelfieUrl", "startSelfiePath", "createdAt", "updatedAt"]
+    },
+    "RoutePoint": {
+      "title": "RoutePoint",
+      "description": "Live GPS breadcrumb recorded strictly during active duty hours.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "employeeId": { "type": "string", "minLength": 3, "maxLength": 32, "pattern": "^[A-Z0-9_-]+$" },
+        "attendanceId": { "type": "string", "maxLength": 128 },
+        "dateKey": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "routeColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "accuracy": { "type": "number" },
+        "recordedAtMs": { "type": "number" },
+        "address": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "employeeId", "attendanceId", "dateKey", "routeColor", "lat", "lng", "accuracy", "recordedAtMs", "createdAt"]
+    },
+    "DailyWorkReport": {
+      "title": "DailyWorkReport",
+      "description": "Field employee daily Airtel SIM Port / MNP and customer visit report synced with Admin App.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "employeeId": { "type": "string", "minLength": 3, "maxLength": 32, "pattern": "^[A-Z0-9_-]+$" },
+        "employeeName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "dateKey": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "simPortCount": { "type": "number" },
+        "customerVisits": { "type": "number" },
+        "workCompleted": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "pendingWork": { "type": "string", "maxLength": 1500 },
+        "additionalNotes": { "type": "string", "maxLength": 1500 },
+        "syncStatus": { "type": "string", "enum": ["Synced", "Reviewed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "employeeId", "employeeName", "dateKey", "simPortCount", "customerVisits", "workCompleted", "pendingWork", "additionalNotes", "syncStatus", "createdAt", "updatedAt"]
+    },
+    "AppNotification": {
+      "title": "AppNotification",
+      "description": "Notifications for employees (Long Stay Alarm, Admin Announcements, Duty Reminders, Activation, Work Report) and Admin alerts.",
+      "type": "object",
+      "properties": {
+        "targetRole": { "type": "string", "enum": ["employee", "admin"] },
+        "targetUid": { "type": "string", "maxLength": 128 },
+        "employeeId": { "type": "string", "maxLength": 32 },
+        "type": { "type": "string", "enum": ["LONG_STAY_ALARM", "ADMIN_ANNOUNCEMENT", "DUTY_REMINDER", "ACCOUNT_ACTIVATION", "WORK_REPORT_STATUS"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "titleBn": { "type": "string", "maxLength": 200 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "messageBn": { "type": "string", "maxLength": 800 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "address": { "type": "string", "maxLength": 300 },
+        "durationMinutes": { "type": "number" },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["targetRole", "targetUid", "employeeId", "type", "title", "message", "read", "createdAt"]
+    },
+    "PasswordResetRequest": {
+      "title": "PasswordResetRequest",
+      "description": "Write-only password recovery request submitted by an employee for Admin verification.",
+      "type": "object",
+      "properties": {
+        "employeeId": { "type": "string", "minLength": 3, "maxLength": 32, "pattern": "^[A-Z0-9_-]+$" },
+        "mobileLast4": { "type": "string", "pattern": "^\\d{4}$" },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 250 },
+        "status": { "type": "string", "enum": ["Pending", "Completed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["employeeId", "mobileLast4", "reason", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Distributor office admin directory."
+    },
+    "/employees/{employeeUid}": {
+      "schema": { "$ref": "#/entities/EmployeeProfile" },
+      "description": "Employee master records keyed by Firebase Auth UID."
+    },
+    "/attendance/{attendanceId}": {
+      "schema": { "$ref": "#/entities/AttendanceRecord" },
+      "description": "Daily duty start/end attendance with selfie URLs and GPS fixes."
+    },
+    "/routePoints/{pointId}": {
+      "schema": { "$ref": "#/entities/RoutePoint" },
+      "description": "Active-duty GPS route breadcrumbs."
+    },
+    "/workReports/{reportId}": {
+      "schema": { "$ref": "#/entities/DailyWorkReport" },
+      "description": "Daily SIM Port / MNP and customer visit reports."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/AppNotification" },
+      "description": "Employee and Admin alerts including Long Stay Alarms and Account Activation notices."
+    },
+    "/passwordResetRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/PasswordResetRequest" },
+      "description": "Employee password recovery requests."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "RP BOY",
+  "description": "Airtel Distributor Field Employee Attendance, Live GPS Route Tracking, Long Stay Alert & Daily Work Reporting App",
+  "requestFramePermissions": ["camera", "geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
